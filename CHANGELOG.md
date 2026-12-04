@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.1](https://github.com/DiegoT4l/ClaimBarter/compare/v1.1.0...v1.1.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **config:** reject non-item currency materials before building the stack ([3053fdc](https://github.com/DiegoT4l/ClaimBarter/commit/3053fdc439392dd0ab301a3c0de9c3c5a75b7901))
+* **config:** reject non-item currency materials before building the stack ([a2b6d3d](https://github.com/DiegoT4l/ClaimBarter/commit/a2b6d3dce107a58100519fb682efc50bfbacac56))
+
+
+### Documentation
+
+* cut agent instructions to what the eval showed earns its context ([f168ce4](https://github.com/DiegoT4l/ClaimBarter/commit/f168ce4156b1b8be86c1896a2710e708a11bf562))
+* document the unit test suite and its MockBukkit constraints ([5d51dd0](https://github.com/DiegoT4l/ClaimBarter/commit/5d51dd0472387e4ea031ae9358290a18a0136e39))
+* merge docs-tests ([d16b9f3](https://github.com/DiegoT4l/ClaimBarter/commit/d16b9f3622af41efde4b7f1407ea01cc719df104))
+
 ## [1.1.0](https://github.com/DiegoT4l/ClaimBarter/compare/v1.0.2...v1.1.0) (2026-10-01)
 
 
