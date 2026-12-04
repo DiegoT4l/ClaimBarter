@@ -22,11 +22,45 @@ is 21. `paper-api` for Paper 26.x ships Java 25 class files that a JDK 21
 Paper 1.21.x (Java 21) and Paper 26.x (Java 25). Do not "fix" this mismatch by
 raising `release`.
 
-**There is no automated test suite and no `src/test`.** CI proves only that the
-project compiles and packages. Verification means running the jar on a real
-Paper server next to GriefPrevention and exercising `buy`, `sell`, `info`, and
-`reload`, then restarting to confirm claim block totals survived. Never report a
-behavioural change as verified on the strength of a successful build.
+CI runs the unit suite through `./mvnw -B verify`. A successful build or unit
+test run does not replace live verification: run the jar on a real Paper server
+next to GriefPrevention and exercise `buy`, `sell`, `info`, and `reload`, then
+restart to confirm claim block totals survived. Never report a behavioural
+change as verified from a build or the unit tests alone.
+
+### Tests
+
+The JUnit Jupiter 6.1.3 tests are in `src/test/java` (`BarterSettingsTest`,
+`MessagesTest`, `BarterServiceTest`, `BarterCommandTest`, and
+`ClaimBarterPluginTest`). They use MockBukkit `mockbukkit-v26.3` 4.130.0 and
+Mockito 5.25.0. Mockito is attached by Surefire as a `-javaagent`, with its jar
+path resolved by `maven-dependency-plugin:properties`; self-attaching is
+deprecated on JDK 21+.
+
+GriefPrevention is not part of MockBukkit. Tests mock it with Mockito, assign
+`GriefPrevention.instance` and its public `dataStore` field, and back
+`PlayerData`'s bonus pool with real state. Reset `GriefPrevention.instance` to
+`null` after each test.
+
+Tests run against a different Paper API than compilation: Surefire replaces
+`paper-api` with `${mockbukkit.paper.version}` (`26.3.build.200-stable`, the
+`Paper-Version` in MockBukkit's jar manifest). A newer API build adds registries
+MockBukkit has no data for, causing `ServerMock` startup to fail with “Null JSON
+element ... MockBukkit / MC version mismatch?”. Bump `mockbukkit.paper.version`
+together with `mockbukkit.version`, never with Dependabot's `paper-api` bumps.
+
+The test JVM must be JDK 25. On JDK 27, Byte Buddy's reflective class injection
+is unavailable and `MockBukkit.load(ClaimBarterPlugin.class)` fails with “No jar
+file selected”. CI uses JDK 25; to compile locally with a newer JDK but run tests
+on JDK 25, use `./mvnw -B verify -Djvm=/path/to/jdk-25/bin/java`.
+
+MockBukkit turns `UnimplementedOperationException` into a skipped test rather
+than a failure, so every test run must report `Skipped: 0`. CI enforces it with
+`.github/scripts/test-report.sh`, which fails the build on any skipped test and
+writes a per-class summary to the job summary. Its
+`ItemFactory.createItemStack(String)` is unimplemented; `BarterSettingsTest`
+stubs it through a `ServerMock` subclass. `ClaimBarterPlugin` is deliberately
+non-final because MockBukkit loads plugins through a generated subclass.
 
 ## Architecture
 

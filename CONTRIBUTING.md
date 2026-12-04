@@ -73,9 +73,10 @@ The jar lands in `target/ClaimBarter-<version>.jar`. Both dependencies are
 
 ## Testing your change
 
-There is no automated test suite. CI proves only that the project compiles and
-packages, so **testing on a real server is your job**, and the pull request asks
-you to state what you tested on.
+Run `./mvnw -B verify` to build the project and run its automated unit tests;
+confirm the test summary reports `Skipped: 0`. These tests use mocks, so
+**testing on a real server is still your job**, and the pull request asks you to
+state what you tested on.
 
 1. Set up a Paper server. Check the compatibility matrix in
    [SECURITY.md](SECURITY.md) for supported versions - note that Paper `26.1+`
