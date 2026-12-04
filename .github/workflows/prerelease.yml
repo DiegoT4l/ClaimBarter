@@ -36,8 +36,11 @@ jobs:
       - name: Set the candidate version in the workspace only
         run: ./mvnw -B versions:set -DnewVersion=${{ steps.version.outputs.value }} -DgenerateBackupPoms=false
 
-      - name: Build and package
+      - name: Build, run the unit tests and package
         run: ./mvnw -B package
+
+      - name: Check the unit test reports
+        run: .github/scripts/test-report.sh
 
       - name: Create the GitHub prerelease
         env:
