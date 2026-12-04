@@ -22,7 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 class BarterCommandTest
@@ -137,6 +139,23 @@ class BarterCommandTest
         assertEquals("[ClaimBarter] Bought 200 claim blocks for 2 iron ingots.", nextMessage(player));
         assertEquals(200, data.getBonusClaimBlocks());
         assertFalse(player.getInventory().contains(Material.IRON_INGOT));
+    }
+
+    /** Sell's amount is the number of blocks handed back, matching the command's documented argument units. */
+    @Test
+    void sellPassesArgumentAsNumberOfBlocks()
+    {
+        PlayerMock player = spy(server.addPlayer());
+        doReturn(true).when(player).isConnected();
+        player.addAttachment(plugin, "claimbarter.sell", true);
+        PlayerData data = stubPlayerData(player, 300);
+        when(data.getRemainingClaimBlocks()).thenReturn(300);
+
+        assertTrue(player.performCommand("claimbarter sell 200"));
+
+        assertEquals("[ClaimBarter] Sold 200 claim blocks back for 1 iron ingot.", nextMessage(player));
+        assertEquals(100, data.getBonusClaimBlocks());
+        assertEquals(1, player.getInventory().getItem(0).getAmount());
     }
 
     /** Info must report the configured rate and current GriefPrevention pool through the live service. */
