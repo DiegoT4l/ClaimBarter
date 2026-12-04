@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -161,6 +162,9 @@ class BarterServiceTest
         assertEquals(125, pool.get());
         verify(store).savePlayerData(playerId, data);
         verify(data).setBonusClaimBlocks(125);
+        var order = inOrder(data, store);
+        order.verify(data).setBonusClaimBlocks(125);
+        order.verify(store).savePlayerData(playerId, data);
     }
 
     /** Only isSimilar currency in storage slots is spendable; meta, armor, and offhand items are protected. */
@@ -188,6 +192,51 @@ class BarterServiceTest
         assertEquals(6, inventory.getItemInOffHand().getAmount());
         assertEquals(7, inventory.getHelmet().getAmount());
         assertEquals(0, countIron(inventory));
+    }
+
+    /** Ender-chest contents are not payment inventory and must remain outside the currency count and removal. */
+    @Test
+    void buyDoesNotCountOrTakeCurrencyFromEnderChest()
+    {
+        player.getEnderChest().setItem(0, iron(3));
+        player.getInventory().setItem(0, iron(1));
+
+        BarterService.Result result = service.buy(player, 2);
+
+        assertFailure(result, "not-enough-items", "needed", 2, "have", 1, "item", "iron ingots");
+        assertEquals(1, countIron(player.getInventory()));
+        assertEquals(3, player.getEnderChest().getItem(0).getAmount());
+        verifyNoInteractions(store, data);
+    }
+
+    /** A component template accepts only stacks with the same full item metadata, preventing forged lookalikes. */
+    @Test
+    void buySpendsOnlyStacksWithExactlyConfiguredComponents()
+    {
+        ItemStack template = iron(1);
+        var configuredMeta = template.getItemMeta();
+        configuredMeta.itemName(Component.text("Iron Penny"));
+        template.setItemMeta(configuredMeta);
+        service = new BarterService(new BarterSettings(template, "iron pennies", 100, true, 0.5, 0), logger);
+
+        ItemStack matching = template.clone();
+        matching.setAmount(2);
+        ItemStack extraComponent = template.clone();
+        var extraMeta = extraComponent.getItemMeta();
+        extraMeta.displayName(Component.text("Lookalike"));
+        extraComponent.setItemMeta(extraMeta);
+        extraComponent.setAmount(3);
+        PlayerInventory inventory = player.getInventory();
+        inventory.setItem(0, extraComponent);
+        inventory.setItem(1, matching);
+        inventory.setItem(2, iron(4));
+
+        BarterService.Result result = service.buy(player, 1);
+
+        assertSuccess(result, "bought", "blocks", 100L, "items", 1, "item", "iron penny");
+        assertEquals(3, inventory.getItem(0).getAmount());
+        assertEquals(1, inventory.getItem(1).getAmount());
+        assertEquals(4, inventory.getItem(2).getAmount());
     }
 
     /** Counting across stacks must still charge exactly the requested currency, not the entire stacks. */

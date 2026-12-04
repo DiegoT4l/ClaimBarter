@@ -66,6 +66,22 @@ class ClaimBarterPluginTest
         assertTrue(new File(plugin.getDataFolder(), "config.yml").isFile());
     }
 
+    /** Re-enabling from an upgraded server config with an invalid setting must fail closed. */
+    @Test
+    void disablesWhenEnabledWithInvalidSavedConfig() throws IOException
+    {
+        GriefPrevention.instance = mock(GriefPrevention.class);
+        ClaimBarterPlugin plugin = MockBukkit.load(ClaimBarterPlugin.class);
+        Path config = plugin.getDataFolder().toPath().resolve("config.yml");
+        String original = Files.readString(config);
+        server.getPluginManager().disablePlugin(plugin);
+        Files.writeString(config, original.replace("blocks-per-item: 100", "blocks-per-item: 0"));
+
+        server.getPluginManager().enablePlugin(plugin);
+
+        assertFalse(plugin.isEnabled());
+    }
+
     /** Invalid reload must refuse config, and a successful reload must use its replacement Messages snapshot. */
     @Test
     void reloadRejectsInvalidConfigAndUsesFreshMessagesAfterValidReload() throws IOException
