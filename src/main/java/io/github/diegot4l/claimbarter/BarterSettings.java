@@ -153,7 +153,17 @@ record BarterSettings(
             {
                 throw new InvalidSettingException("currency.item", "no such material: " + itemName);
             }
-            currency = material.isAir() ? null : new ItemStack(material);
+            if (material.isAir())
+            {
+                throw new InvalidSettingException("currency.item", "air cannot be used as currency");
+            }
+            // Paper's constructor rejects non-items itself, which would escape as an
+            // IllegalArgumentException.
+            if (!material.isItem())
+            {
+                throw new InvalidSettingException("currency.item", itemName + " is not an obtainable item");
+            }
+            currency = new ItemStack(material);
         }
         // Material.AIR reports isItem() == true, so it has to be excluded by
         // name. Configured as currency it would be uncharged forever: empty
