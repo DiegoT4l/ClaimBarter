@@ -10,8 +10,12 @@ import org.bukkit.plugin.java.JavaPlugin;
  * <p>There is no balance and no Vault provider. The item leaves the player's
  * inventory and the claim blocks land in GriefPrevention's bonus pool, which
  * is the only pool an outside plugin should write to.
+ *
+ * <p>This entry point is deliberately not final because MockBukkit loads plugins
+ * through a generated subclass in {@code MockBukkitConfiguredPluginClassLoader.loadProxyClass};
+ * a final entry point cannot be loaded by the unit tests.
  */
-public final class ClaimBarterPlugin extends JavaPlugin
+public class ClaimBarterPlugin extends JavaPlugin
 {
     private BarterSettings settings;
     private Messages messages;
