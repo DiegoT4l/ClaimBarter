@@ -36,8 +36,13 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build and package
+      - name: Build, run the unit tests and package
         run: ./mvnw -B package
+
+      # The workflow checks out an older release tag that may predate this script.
+      - name: Check the unit test reports
+        if: ${{ hashFiles('.github/scripts/test-report.sh') != '' }}
+        run: .github/scripts/test-report.sh
 
       - name: Resolve the released version
         id: version

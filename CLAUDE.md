@@ -55,7 +55,9 @@ file selected”. CI uses JDK 25; to compile locally with a newer JDK but run te
 on JDK 25, use `./mvnw -B verify -Djvm=/path/to/jdk-25/bin/java`.
 
 MockBukkit turns `UnimplementedOperationException` into a skipped test rather
-than a failure, so every test run must report `Skipped: 0`. Its
+than a failure, so every test run must report `Skipped: 0`. CI enforces it with
+`.github/scripts/test-report.sh`, which fails the build on any skipped test and
+writes a per-class summary to the job summary. Its
 `ItemFactory.createItemStack(String)` is unimplemented; `BarterSettingsTest`
 stubs it through a `ServerMock` subclass. `ClaimBarterPlugin` is deliberately
 non-final because MockBukkit loads plugins through a generated subclass.
