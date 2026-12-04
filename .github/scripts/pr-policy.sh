@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "$#" -ne 3 ]]; then
-    echo "Usage: $0 <base-ref> <head-ref> <base-sha>" >&2
+if [[ "$#" -ne 4 ]]; then
+    echo "Usage: $0 <base-ref> <head-ref> <base-sha> <head-repo-is-base-repo:true|false>" >&2
     exit 2
 fi
 
 base_ref=$1
 head_ref=$2
 base_sha=$3
+# Branch names are chosen by whoever opens the PR, so a fork can call its
+# branch "main" or "release-please--x". Only branches in this repository
+# earn the exemptions below.
+same_repo=$4
 release_please=false
-if [[ "$head_ref" == release-please--* ]]; then
+if [[ "$same_repo" == true && "$head_ref" == release-please--* ]]; then
     release_please=true
 fi
 
@@ -19,12 +23,16 @@ fi
 # builds mislabelled release candidates, and staging -> main stops being a
 # fast-forward.
 release_sync=false
-if [[ "$head_ref" == main && "$base_ref" == dev ]]; then
+if [[ "$same_repo" == true && "$head_ref" == main && "$base_ref" == dev ]]; then
     release_sync=true
 fi
 
 status=0
-if [[ "$base_ref" != dev && ! ( "$head_ref" == dev && "$base_ref" == staging ) && ! ( "$head_ref" == staging && "$base_ref" == main ) && "$release_please" != true ]]; then
+promotion=false
+if [[ "$same_repo" == true ]] && { [[ "$head_ref" == dev && "$base_ref" == staging ]] || [[ "$head_ref" == staging && "$base_ref" == main ]]; }; then
+    promotion=true
+fi
+if [[ "$base_ref" != dev && "$promotion" != true && "$release_please" != true ]]; then
     echo "::error::Pull requests must target dev, except dev -> staging and staging -> main promotions." >&2
     status=1
 fi
