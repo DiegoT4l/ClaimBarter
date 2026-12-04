@@ -52,7 +52,7 @@ final class BarterCommand implements CommandExecutor, TabCompleter
             }
             else
             {
-                sender.sendMessage("ClaimBarter: configuration is not usable, see the console.");
+                sender.sendMessage("ClaimBarter: configuration is not usable, see the console."); // source-rules: literal allowed, messages may be unloadable here
             }
             return true;
         }

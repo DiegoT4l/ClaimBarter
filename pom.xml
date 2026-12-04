@@ -14,7 +14,31 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- GriefPrevention targets 21, so 21 is the floor for anything linking it. -->
         <maven.compiler.release>21</maven.compiler.release>
+        <!-- MockBukkit ships Java 25 class files, like paper-api 26.x, so the
+             tests need a JDK 25+ runtime; the plugin jar still targets 21. -->
+        <mockbukkit.version>4.130.0</mockbukkit.version>
+        <!-- Matches the junit-jupiter-api version MockBukkit itself pins. -->
+        <junit.version>6.1.3</junit.version>
+        <mockito.version>5.25.0</mockito.version>
+        <!-- The Paper build MockBukkit's registry data was generated from (its
+             jar manifest, Paper-Version). Tests run against this build instead
+             of the paper-api above: a newer build adds registries MockBukkit
+             has no data for, and ServerMock then fails to start. Bump it
+             together with mockbukkit.version, not with paper-api. -->
+        <mockbukkit.paper.version>26.3.build.200-stable</mockbukkit.paper.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <repositories>
         <repository>
@@ -32,14 +56,40 @@
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
             <!-- Paper dropped the -R0.1-SNAPSHOT scheme; 26.x publishes per-build. -->
-            <version>26.2.build.129-stable</version>
+            <version>26.3.build.270-stable</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>com.github.GriefPrevention</groupId>
             <artifactId>GriefPrevention</artifactId>
-            <version>16.18.7</version>
+            <version>16.18.8</version>
             <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.mockbukkit.mockbukkit</groupId>
+            <artifactId>mockbukkit-v26.3</artifactId>
+            <version>${mockbukkit.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- GriefPrevention is not part of MockBukkit; its DataStore and
+             PlayerData are mocked. -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>${mockito.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <version>${mockito.version}</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
@@ -52,11 +102,109 @@
             </resource>
         </resources>
         <plugins>
+            <!-- paper-api ships Java 25 class files, so building needs JDK 25+;
+                 release stays 21 so one jar runs on Paper 1.21.x and 26.x. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>require-jdk-25</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[25,)</version>
+                                    <message>paper-api ships Java 25 class files, so building needs JDK 25+. maven.compiler.release stays 21 on purpose so one jar runs on Paper 1.21.x and 26.x; do not raise release.</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.16.0</version>
             </plugin>
+            <!-- Resolves the mockito-core jar path into a property so it can be
+                 attached as a Java agent: self-attaching at runtime is
+                 deprecated on JDK 21+ and warns on every run. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.11.0</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.6.1</version>
+                <configuration>
+                    <argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+                    <classpathDependencyExcludes>
+                        <classpathDependencyExclude>io.papermc.paper:paper-api</classpathDependencyExclude>
+                    </classpathDependencyExcludes>
+                    <additionalClasspathDependencies>
+                        <additionalClasspathDependency>
+                            <groupId>io.papermc.paper</groupId>
+                            <artifactId>paper-api</artifactId>
+                            <version>${mockbukkit.paper.version}</version>
+                        </additionalClasspathDependency>
+                    </additionalClasspathDependencies>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>require-jdk-25-test-runtime</id>
+            <activation>
+                <jdk>[26,)</jdk>
+                <property>
+                    <name>!skipTests</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <!-- Byte Buddy cannot inject classes on JDK 26+; skip this
+                         guard when tests are explicitly skipped. -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <version>3.5.0</version>
+                        <executions>
+                            <execution>
+                                <id>require-jdk-25-test-runtime</id>
+                                <phase>validate</phase>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireProperty>
+                                            <property>jvm</property>
+                                            <regex>.+</regex>
+                                            <message>MockBukkit cannot load the plugin on JDK 26+ (Byte Buddy class injection), so run tests on a JDK 25 runtime with -Djvm=/path/to/jdk-25/bin/java, or skip tests.</message>
+                                        </requireProperty>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

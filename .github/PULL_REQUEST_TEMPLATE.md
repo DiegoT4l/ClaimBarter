@@ -10,7 +10,7 @@
 
 - [ ] The PR title follows Conventional Commits (`type(scope): subject`) - it becomes the commit message when this is squash-merged.
 - [ ] This PR targets `dev`. Never `staging`, never `main`.
-- [ ] CI passes.
+- [ ] CI passes, including the unit tests (`./mvnw -B verify`, with no skipped tests).
 - [ ] I tested this on a real server, and I have stated the Paper and GriefPrevention versions below.
 
 ## Tested on

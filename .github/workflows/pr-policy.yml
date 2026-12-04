@@ -1,0 +1,29 @@
+name: PR Policy
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    name: Enforce PR policy
+    runs-on: ubuntu-latest
+    steps:
+      # The default merge ref (the PR merged into its base), not the head:
+      # a head branched from main before this script existed (a main -> dev
+      # sync, a release-please PR) would not contain it.
+      - name: Check out the pull request merged into its base
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check branch and protected-file policy
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: .github/scripts/pr-policy.sh "$BASE_REF" "$HEAD_REF" "$BASE_SHA" "$SAME_REPO"

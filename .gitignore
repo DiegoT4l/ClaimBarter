@@ -6,3 +6,5 @@ target/
 .atl/
 docs/design/purchase-rollback/harness/src/
 docs/design/purchase-rollback/harness/out/
+# Local evaluation artifacts (transcripts, probes, scores); never committed.
+.eval/
