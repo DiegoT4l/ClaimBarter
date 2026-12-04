@@ -12,10 +12,12 @@ jobs:
     name: Enforce PR policy
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the pull request head
+      # The default merge ref (the PR merged into its base), not the head:
+      # a head branched from main before this script existed (a main -> dev
+      # sync, a release-please PR) would not contain it.
+      - name: Check out the pull request merged into its base
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
       - name: Check branch and protected-file policy
