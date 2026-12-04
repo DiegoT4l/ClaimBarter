@@ -25,4 +25,5 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: .github/scripts/pr-policy.sh "$BASE_REF" "$HEAD_REF" "$BASE_SHA"
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: .github/scripts/pr-policy.sh "$BASE_REF" "$HEAD_REF" "$BASE_SHA" "$SAME_REPO"
